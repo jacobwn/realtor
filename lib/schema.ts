@@ -9,6 +9,12 @@ export const favouriteFoods = pgTable("favourite_foods", {
   name: text("name").notNull(),
 });
 
+export const buyers = pgTable("buyers", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  email: text("email").notNull().unique(),
+});
+
 export const houses = pgTable('houses', {
   id: serial('id').primaryKey(),
   address: text('address').notNull(),

@@ -1,14 +1,16 @@
-// app/admin/houses/[houseId]/images/page.tsx
+import Link from "next/link";
 import { and, asc, eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { houseImages, houses } from "@/lib/schema";
+import { houseImages, houses, user } from "@/lib/schema";
 import { getAdminSession } from "@/lib/require-admin";
 import { presignView } from "@/lib/s3";
-import { DeleteButton } from "./delete-button";
+import { setContacted } from "./actions";
+import { EditForm } from "./edit-form";
 import { UploadForm } from "./upload-form";
+import { DeleteButton } from "./delete-button";
 
-export default async function HouseImagesPage({
+export default async function HousePage({
   params,
 }: {
   params: Promise<{ houseId: string }>;
@@ -19,8 +21,15 @@ export default async function HouseImagesPage({
   const houseId = Number(raw);
   if (!Number.isInteger(houseId)) notFound();
 
-  const [house] = await db.select({ id: houses.id }).from(houses).where(eq(houses.id, houseId)).limit(1);
-  if (!house) notFound();
+  const [row] = await db
+    .select({ house: houses, finderName: user.name })
+    .from(houses)
+    .leftJoin(user, eq(houses.finderId, user.id))
+    .where(eq(houses.id, houseId))
+    .limit(1);
+  if (!row) notFound();
+
+  const { house, finderName } = row;
 
   const images = await db
     .select()
@@ -28,7 +37,7 @@ export default async function HouseImagesPage({
     .where(and(eq(houseImages.houseId, houseId), eq(houseImages.status, "ready")))
     .orderBy(asc(houseImages.position));
 
-  const rows = await Promise.all(
+  const imageRows = await Promise.all(
     images.map(async (img) => ({
       id: img.id,
       name: img.key.split("/").pop() ?? img.key,
@@ -36,19 +45,62 @@ export default async function HouseImagesPage({
     })),
   );
 
-  return (
-    <div className="flex flex-col gap-3 p-6">
-      <h1>House {houseId} images</h1>
+    return (
+    <div className="mx-auto flex max-w-2xl flex-col gap-4 p-6">
+      <Link href="/admin/houses" className="text-sm underline">
+        ← All houses
+      </Link>
+      <h1 className="text-2xl font-semibold">{house.address}</h1>
 
+      <div className="flex flex-col gap-1">
+        <p>Found by: {finderName ?? "—"}</p>
+        <p>Contact details: {house.contactDetails}</p>
+        <p className="whitespace-pre-wrap">
+          Finder&apos;s comment: {house.findersComment ?? "—"}
+        </p>
+      </div>
+
+      <EditForm
+        houseId={houseId}
+        defaults={{
+          realtorsComment: house.realtorsComment ?? "",
+          description: house.description ?? "",
+          descriptionAdded: house.descriptionAdded,
+          imagesAdded: house.imagesAdded,
+        }}
+      />
+
+      <div className="flex flex-wrap items-center gap-2">
+        <span>
+          Owner contacted:{" "}
+          {house.ownerContactedAt
+            ? house.ownerContactedAt.toLocaleString("en-GB")
+            : "Not yet"}
+        </span>
+        <form action={setContacted.bind(null, houseId, true)}>
+          <button className="rounded border px-2 py-1">Mark contacted now</button>
+        </form>
+        {house.ownerContactedAt && (
+          <form action={setContacted.bind(null, houseId, false)}>
+            <button className="rounded border px-2 py-1">Clear</button>
+          </form>
+        )}
+      </div>
+
+      <h2 className="text-xl font-semibold">Images</h2>
       <UploadForm houseId={houseId} />
-
-      {rows.length === 0 ? (
+      {imageRows.length === 0 ? (
         <p>No images yet.</p>
       ) : (
-        <ul>
-          {rows.map((img) => (
+        <ul className="flex flex-col gap-1">
+          {imageRows.map((img) => (
             <li key={img.id}>
-              <a href={img.url} target="_blank" rel="noreferrer">
+              <a
+                href={img.url}
+                target="_blank"
+                rel="noreferrer"
+                className="underline"
+              >
                 {img.name}
               </a>{" "}
               <DeleteButton houseId={houseId} imageId={img.id} />

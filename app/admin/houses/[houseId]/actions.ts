@@ -1,99 +1,70 @@
-// app/admin/houses/[houseId]/images/actions.ts
 "use server";
 
-import { randomUUID } from "node:crypto";
-import { and, eq, max } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { db } from "@/lib/db";
-import { houseImages, houses } from "@/lib/schema";
+import { houses } from "@/lib/schema";
 import { getAdminSession } from "@/lib/require-admin";
-import { deleteObject, headObject, presignUpload } from "@/lib/s3";
-
-const MAX_BYTES = 10 * 1024 * 1024;
-const EXT: Record<string, string> = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-  "image/gif": "gif",
-};
+import { createUpdateSchema } from "drizzle-zod";
 
 async function assertAdmin() {
   if (!(await getAdminSession())) throw new Error("Unauthorized");
 }
 
-function path(houseId: number) {
-  return `/admin/houses/${houseId}/images`;
-}
+export type FormState = { ok: boolean; error?: string } | null;
 
-async function findImage(houseId: number, imageId: number) {
-  const [img] = await db
-    .select()
-    .from(houseImages)
-    .where(and(eq(houseImages.id, imageId), eq(houseImages.houseId, houseId)))
-    .limit(1);
-  return img;
-}
+const editSchema = createUpdateSchema(houses, {
+  realtorsComment: (s) => s.trim().max(5000),
+  description: (s) => s.trim().max(10000),
+}).pick({
+  realtorsComment: true,
+  description: true,
+  descriptionAdded: true,
+  imagesAdded: true,
+});
 
-/** Step 1: create a pending row and hand the browser a presigned upload URL. */
-export async function requestUpload(houseId: number, contentType: string, size: number) {
+export async function updateHouse(
+  houseId: number,
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
   await assertAdmin();
+  if (!Number.isInteger(houseId)) return { ok: false, error: "Invalid house" };
 
-  const ext = EXT[contentType];
-  if (!ext) throw new Error("Unsupported file type");
-  if (size > MAX_BYTES) throw new Error("File too large (10 MB max)");
+  const parsed = editSchema.safeParse({
+    realtorsComment: String(formData.get("realtorsComment") ?? ""),
+    description: String(formData.get("description") ?? ""),
+    descriptionAdded: formData.get("descriptionAdded") === "on",
+    imagesAdded: formData.get("imagesAdded") === "on",
+  });
+  if (!parsed.success) return { ok: false, error: "Invalid input (text too long?)" };
 
-  const [house] = await db.select({ id: houses.id }).from(houses).where(eq(houses.id, houseId)).limit(1);
-  if (!house) throw new Error("House not found");
+  const d = parsed.data;
 
-  const key = `houses/${houseId}/${randomUUID()}.${ext}`;
-  const [row] = await db.insert(houseImages).values({ houseId, key }).returning({ id: houseImages.id });
-  const url = await presignUpload(key, contentType);
+  // Explicit whitelist: address, finderId, etc. can never be changed from here.
+  await db
+    .update(houses)
+    .set({
+      realtorsComment: d.realtorsComment || null,
+      description: d.description || null,
+      descriptionAdded: d.descriptionAdded,
+      imagesAdded: d.imagesAdded,
+    })
+    .where(eq(houses.id, houseId));
 
-  return { imageId: row.id, url };
+  revalidatePath(`/admin/houses/${houseId}`);
+  return { ok: true };
 }
 
-/** Step 2: verify the object really landed in the bucket, then mark it ready. */
-export async function confirmUpload(houseId: number, imageId: number) {
+export async function setContacted(houseId: number, contacted: boolean) {
   await assertAdmin();
-
-  const img = await findImage(houseId, imageId);
-  if (!img || img.status !== "pending") throw new Error("Image not found");
-
-  const head = await headObject(img.key);
-  const valid =
-    head &&
-    head.ContentLength != null &&
-    head.ContentLength <= MAX_BYTES &&
-    head.ContentType?.startsWith("image/");
-
-  if (!valid) {
-    await deleteObject(img.key); // no-op if it never arrived
-    await db.delete(houseImages).where(eq(houseImages.id, img.id));
-    throw new Error("Upload missing or invalid");
-  }
-
-  const [{ maxPos }] = await db
-    .select({ maxPos: max(houseImages.position) })
-    .from(houseImages)
-    .where(and(eq(houseImages.houseId, houseId), eq(houseImages.status, "ready")));
+  if (!Number.isInteger(houseId)) throw new Error("Invalid house");
 
   await db
-    .update(houseImages)
-    .set({ status: "ready", position: (maxPos ?? -1) + 1 })
-    .where(eq(houseImages.id, img.id));
+    .update(houses)
+    .set({ ownerContactedAt: contacted ? new Date() : null })
+    .where(eq(houses.id, houseId));
 
-  revalidatePath(path(houseId));
-}
-
-/** Removes the bucket object first, then the row, so a failure leaves something retryable. */
-export async function deleteImage(houseId: number, imageId: number) {
-  await assertAdmin();
-
-  const img = await findImage(houseId, imageId); // also proves it belongs to this house
-  if (!img) throw new Error("Image not found");
-
-  await deleteObject(img.key);
-  await db.delete(houseImages).where(eq(houseImages.id, img.id));
-
-  revalidatePath(path(houseId));
+  revalidatePath(`/admin/houses/${houseId}`);
 }

@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { deleteImage } from "./actions";
+import { deleteImage } from "./image-actions";
 
 export function DeleteButton({ houseId, imageId }: { houseId: number; imageId: number }) {
   const [pending, startTransition] = useTransition();

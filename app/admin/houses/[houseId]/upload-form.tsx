@@ -2,7 +2,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { confirmUpload, requestUpload } from "./actions";
+import { confirmUpload, requestUpload } from "./image-actions";
 
 export function UploadForm({ houseId }: { houseId: number }) {
   const inputRef = useRef<HTMLInputElement>(null);
