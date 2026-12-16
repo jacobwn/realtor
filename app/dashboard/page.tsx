@@ -21,7 +21,7 @@ export default async function Dashboard() {
       <p>Hello {session.user.name}</p>
       <p>Your ID is {session.user.id}</p>
       <p>Your ROLE is {session.user.role}</p>
-      <p className="break-all text-sm">{origin}/invite/{session.user.id}</p>
+      <p className="break-all text-sm">Invite link: {origin}/invite/{session.user.id}</p>
       <form action={logout} className="flex flex-col">
         <button className="bg-black p-2 text-white">Log out</button>
       </form>
