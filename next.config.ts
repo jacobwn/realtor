@@ -4,6 +4,9 @@ const nextConfig: NextConfig = {
   /* config options here */
   experimental: {
     agentFeedback: true,
+    serverActions: {
+      bodySizeLimit: "10mb", // set to your largest expected upload
+    },
   },
   cacheComponents: true,
   partialPrefetching: true,
