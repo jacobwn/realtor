@@ -1,16 +1,66 @@
 import { desc, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
-import { messages, phoneNumbers } from "@/lib/schema";
+import { buyerHouses, buyers, houses, messages, phoneNumbers } from "@/lib/schema";
+
+/** Buyer name + the houses they're interested in, or null if the number isn't linked to a buyer. */
+async function loadBuyerContext(number: string) {
+  const rows = await db
+    .select({
+      address: houses.address,
+      description: houses.description,
+    })
+    .from(phoneNumbers)
+    .innerJoin(buyers, eq(phoneNumbers.buyerId, buyers.id))
+    .leftJoin(buyerHouses, eq(buyerHouses.buyerId, buyers.id))
+    .leftJoin(houses, eq(houses.id, buyerHouses.houseId))
+    .where(eq(phoneNumbers.number, number))
+    .orderBy(desc(buyerHouses.createdAt)) // most recently added first
+    .limit(10); // keep the prompt bounded
+
+  if (rows.length === 0) return null;
+
+  return {
+    // A buyer with no houses still returns one row, with null house columns.
+    houses: rows.flatMap((r) =>
+      r.address ? [{ address: r.address, description: r.description }] : [],
+    ),
+  };
+}
+
+type BuyerContext = Awaited<ReturnType<typeof loadBuyerContext>>;
+
+function formatContext(ctx: BuyerContext): string {
+  if (!ctx) return "";
+
+  const lines: string[] = [];
+
+  if (ctx.houses.length > 0) {
+    lines.push("Houses this buyer is interested in:");
+    ctx.houses.forEach((h, i) => {
+      const detail = h.description
+        ? `: ${h.description.slice(0, 600)}`
+        : " (no description yet)";
+      lines.push(`${i + 1}. ${h.address}${detail}`);
+    });
+  } else {
+    lines.push("No houses have been linked to this buyer yet.");
+  }
+
+  return lines.join("\n");
+}
 
 /** Returns a suggested next message from the realtor. Saves nothing. */
 export async function generateSuggestion(number: string): Promise<string> {
-  const rows = await db
-    .select({ direction: messages.direction, body: messages.body })
-    .from(messages)
-    .innerJoin(phoneNumbers, eq(messages.phoneNumberId, phoneNumbers.id))
-    .where(eq(phoneNumbers.number, number))
-    .orderBy(desc(messages.id))
-    .limit(20);
+  const [rows, ctx] = await Promise.all([
+    db
+      .select({ direction: messages.direction, body: messages.body })
+      .from(messages)
+      .innerJoin(phoneNumbers, eq(messages.phoneNumberId, phoneNumbers.id))
+      .where(eq(phoneNumbers.number, number))
+      .orderBy(desc(messages.id))
+      .limit(20),
+    loadBuyerContext(number),
+  ]);
 
   // Here the model plays the realtor: our out messages are "assistant", the buyer's in messages are "user".
   const history = rows.reverse().map((m) => ({
@@ -40,7 +90,12 @@ export async function generateSuggestion(number: string): Promise<string> {
               "You are helping a realtor reply to a potential house buyer on WhatsApp. " +
               "Write the next message the realtor should send: friendly, professional, " +
               "one to three short sentences. If the conversation hasn't started, write a " +
-              "friendly opening message. Output only the message text, with no quotes or explanation.",
+              "friendly opening message. Output only the message text, with no quotes or explanation.\n\n" +
+              "Use the context below when it helps, for example to refer to a specific house. " +
+              "Only state facts that appear in this context. " +
+              "If the buyer asks something it doesn't cover (price, size, viewing times), " +
+              "don't guess. Say the realtor will check and get back to them.\n\n" +
+              formatContext(ctx),
           },
           ...history,
         ],

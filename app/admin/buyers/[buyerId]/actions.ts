@@ -3,7 +3,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
-import { phoneNumbers } from "@/lib/schema";
+import { phoneNumbers, buyerHouses } from "@/lib/schema";
 import { assertAdmin } from "@/lib/require-admin";
 import { after } from "next/server";
 import { sendMockMessage, simulateBuyerReply } from "@/lib/mock-whatsapp";
@@ -12,6 +12,30 @@ import { generateSuggestion } from "@/lib/suggest-reply";
 
 function path(buyerId: number) {
   return `/admin/buyers/${buyerId}`;
+}
+
+export async function addInterest(buyerId: number, houseId: number) {
+  await assertAdmin();
+  if (!Number.isInteger(buyerId) || !Number.isInteger(houseId)) {
+    throw new Error("Invalid id");
+  }
+
+  await db.insert(buyerHouses).values({ buyerId, houseId }).onConflictDoNothing();
+
+  revalidatePath(path(buyerId));
+}
+
+export async function removeInterest(buyerId: number, houseId: number) {
+  await assertAdmin();
+  if (!Number.isInteger(buyerId) || !Number.isInteger(houseId)) {
+    throw new Error("Invalid id");
+  }
+
+  await db
+    .delete(buyerHouses)
+    .where(and(eq(buyerHouses.buyerId, buyerId), eq(buyerHouses.houseId, houseId)));
+
+  revalidatePath(path(buyerId));
 }
 
 export async function suggestReply(

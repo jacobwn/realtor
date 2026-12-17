@@ -3,6 +3,8 @@
   import { auth } from "@/lib/auth";
   import { logout } from "@/app/actions/auth";
 
+  export const instant = false;
+
   type Show = "all" | "guest" | "user" | "admin";
 
   const links: { href: string; label: string; show: Show }[] = [
