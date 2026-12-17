@@ -1,3 +1,7 @@
+DATABASE_URL="xxx" npx drizzle-kit push
+
+DATABASE_URL="xxx" npx tsx seed-numbers.ts
+
 # Buyers
 app/api:
     /admin/buyers/[buyerId]/message: 
@@ -8,6 +12,8 @@ app/api:
     /webhooks/whatsapp/route.ts
         - saves incomming messages to db (the only thing to touch the db formessages)
 lib:
+    /suggest-reply.ts
+        - the llm that pretends to be the realtor
     /mock-whatsapp.ts
         - sends realtor messages to webhook
         - makes llm reply and sends to webhook

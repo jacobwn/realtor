@@ -4,9 +4,9 @@ import { recordMessage } from "@/lib/messages";
 export async function POST(req: Request) {
   // Mock webhook for now. The real one will verify the provider's signature
   // and parse its payload before calling recordMessage.
-  if (process.env.NODE_ENV === "production") {
-    return new NextResponse("Not found", { status: 404 });
-  }
+//   if (process.env.NODE_ENV === "production") {
+//     return new NextResponse("Not found", { status: 404 });
+//   }
 
   const { number, direction, text, waMessageId } = await req.json();
 
