@@ -18,6 +18,7 @@ export const messages = pgTable("messages", {
   body: text("body").notNull(),
   waMessageId: text("wa_message_id").unique(), // Meta's id, used to dedupe retries
   createdAt: timestamp("created_at").notNull().defaultNow(),
+  anonymousSummary: text("anonymous_summary"), // null until generated
 });
 
 export const phoneNumbers = pgTable("phone_numbers", {

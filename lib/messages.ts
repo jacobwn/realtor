@@ -24,7 +24,7 @@ export async function recordMessage(input: {
     .where(eq(phoneNumbers.number, number))
     .limit(1);
 
-  await db
+  const [row] = await db
     .insert(messages)
     .values({
       phoneNumberId: phone.id,
@@ -32,7 +32,10 @@ export async function recordMessage(input: {
       body: input.body,
       waMessageId: input.waMessageId ?? null,
     })
-    .onConflictDoNothing(); // a retried event with the same waMessageId is ignored
+    .onConflictDoNothing()
+    .returning({ id: messages.id });
+
+  return row?.id; // undefined if this was a duplicate delivery
 }
 
 /** Messages for the number linked to this buyer, newer than afterId. */
