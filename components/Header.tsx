@@ -15,6 +15,7 @@ const links: { href: string; label: string; show: Show }[] = [
   { href: "/export", label: "Export Excel", show: "user" },
   { href: "/upload", label: "Upload Image", show: "user" },
   { href: "/admin/houses", label: "Houses", show: "admin" },
+  { href: "/admin/buyers/new", label: "Make buyer", show: "admin" },
 ];
 
 export default async function Header() {

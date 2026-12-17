@@ -9,9 +9,32 @@ export const favouriteFoods = pgTable("favourite_foods", {
   name: text("name").notNull(),
 });
 
+export const messages = pgTable("messages", {
+  id: serial("id").primaryKey(),
+  phoneNumberId: integer("phone_number_id")
+    .notNull()
+    .references(() => phoneNumbers.id, { onDelete: "cascade" }),
+  direction: text("direction", { enum: ["in", "out"] }).notNull(),
+  body: text("body").notNull(),
+  waMessageId: text("wa_message_id").unique(), // Meta's id, used to dedupe retries
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+export const phoneNumbers = pgTable("phone_numbers", {
+  id: serial("id").primaryKey(),
+  number: text("number").notNull().unique(),
+  buyerId: integer("buyer_id")
+    .unique() // one number per buyer; drop this later to allow several
+    .references(() => buyers.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
 export const buyers = pgTable("buyers", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
+  // contactDetails: text('contact_details').notNull(),
+  // realtorsComment: text('realtors_comment'),
+
   email: text("email").notNull().unique(),
 });
 

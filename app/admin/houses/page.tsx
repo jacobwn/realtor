@@ -5,6 +5,8 @@ import { db } from "@/lib/db";
 import { houses } from "@/lib/schema";
 import { requireAdmin } from "@/lib/require-admin";
 
+export const instant = false;
+
 export default async function AdminHousesPage() {
   await requireAdmin();
 

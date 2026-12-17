@@ -1,0 +1,56 @@
+import { and, asc, eq, gt } from "drizzle-orm";
+import { db } from "@/lib/db";
+import { messages, phoneNumbers } from "@/lib/schema";
+import { recordIncomingNumber } from "@/lib/phone-numbers";
+
+export type ChatMessage = {
+  id: number;
+  direction: "in" | "out";
+  body: string;
+  createdAt: string; // ISO string, so it looks the same from the page and the API
+};
+
+/** Called by the mock now and by the real webhook later. */
+export async function recordIncomingMessage(input: {
+  from: string;
+  body: string;
+  waMessageId?: string;
+}) {
+  const { number } = await recordIncomingNumber(input.from);
+
+  const [phone] = await db
+    .select({ id: phoneNumbers.id })
+    .from(phoneNumbers)
+    .where(eq(phoneNumbers.number, number))
+    .limit(1);
+
+  await db
+    .insert(messages)
+    .values({
+      phoneNumberId: phone.id,
+      direction: "in",
+      body: input.body,
+      waMessageId: input.waMessageId ?? null,
+    })
+    .onConflictDoNothing(); // a retried webhook with the same waMessageId is ignored
+}
+
+/** Messages for the number linked to this buyer, newer than afterId. */
+export async function getMessagesForBuyer(
+  buyerId: number,
+  afterId = 0,
+): Promise<ChatMessage[]> {
+  const rows = await db
+    .select({
+      id: messages.id,
+      direction: messages.direction,
+      body: messages.body,
+      createdAt: messages.createdAt,
+    })
+    .from(messages)
+    .innerJoin(phoneNumbers, eq(messages.phoneNumberId, phoneNumbers.id))
+    .where(and(eq(phoneNumbers.buyerId, buyerId), gt(messages.id, afterId)))
+    .orderBy(asc(messages.id));
+
+  return rows.map((r) => ({ ...r, createdAt: r.createdAt.toISOString() }));
+}
