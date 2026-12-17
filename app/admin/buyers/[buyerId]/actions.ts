@@ -5,10 +5,47 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { phoneNumbers } from "@/lib/schema";
 import { assertAdmin } from "@/lib/require-admin";
+import { after } from "next/server";
+import { sendMockMessage, simulateBuyerReply } from "@/lib/mock-whatsapp";
 
 
 function path(buyerId: number) {
   return `/admin/buyers/${buyerId}`;
+}
+
+export async function sendMessage(
+  buyerId: number,
+  text: string,
+): Promise<{ error: string } | null> {
+  await assertAdmin();
+  if (!Number.isInteger(buyerId)) throw new Error("Invalid id");
+
+  const body = text.trim();
+  if (!body) return { error: "Message is empty" };
+
+  const [phone] = await db
+    .select({ number: phoneNumbers.number })
+    .from(phoneNumbers)
+    .where(eq(phoneNumbers.buyerId, buyerId))
+    .limit(1);
+  if (!phone) return { error: "This buyer has no linked number" };
+
+  try {
+    await sendMockMessage(phone.number, body); // out message, through the webhook
+  } catch {
+    return { error: "Sending failed" };
+  }
+
+  // Same as the dev route: the fake buyer replies after the response.
+  after(async () => {
+    try {
+      await simulateBuyerReply(phone.number);
+    } catch (e) {
+      console.error("Fake buyer failed", e);
+    }
+  });
+
+  return null;
 }
 
 export async function linkNumber(buyerId: number, phoneNumberId: number) {
