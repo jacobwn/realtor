@@ -1,8 +1,10 @@
 "use client";
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
+import { useRouter } from "next/navigation";
 
 export default function Home() {
+  const router = useRouter();
   const { data: session, isPending } = authClient.useSession();
   const [error, setError] = useState("");
 
@@ -16,6 +18,7 @@ export default function Home() {
       password: form.get("password") as string,
     });
     if (error) setError(error.message ?? "Sign up failed");
+    router.refresh();
   }
 
   if (isPending) return <p className="mt-24 text-center">Loading...</p>;
