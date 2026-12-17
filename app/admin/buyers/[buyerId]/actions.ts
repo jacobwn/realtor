@@ -7,10 +7,32 @@ import { phoneNumbers } from "@/lib/schema";
 import { assertAdmin } from "@/lib/require-admin";
 import { after } from "next/server";
 import { sendMockMessage, simulateBuyerReply } from "@/lib/mock-whatsapp";
+import { generateSuggestion } from "@/lib/suggest-reply";
 
 
 function path(buyerId: number) {
   return `/admin/buyers/${buyerId}`;
+}
+
+export async function suggestReply(
+  buyerId: number,
+): Promise<{ text: string } | { error: string }> {
+  await assertAdmin();
+  if (!Number.isInteger(buyerId)) throw new Error("Invalid id");
+
+  const [phone] = await db
+    .select({ number: phoneNumbers.number })
+    .from(phoneNumbers)
+    .where(eq(phoneNumbers.buyerId, buyerId))
+    .limit(1);
+  if (!phone) return { error: "This buyer has no linked number" };
+
+  try {
+    return { text: await generateSuggestion(phone.number) };
+  } catch (e) {
+    console.error("Suggestion failed", e);
+    return { error: "Could not generate a suggestion" };
+  }
 }
 
 export async function sendMessage(

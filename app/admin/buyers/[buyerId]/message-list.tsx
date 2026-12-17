@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { MESSAGE_POLL_INTERVAL_MS } from "@/lib/config";
 import type { ChatMessage } from "@/lib/messages";
-import { sendMessage } from "./actions";
+import { sendMessage, suggestReply } from "./actions";
 
 export function MessageList({
   buyerId,
@@ -16,7 +16,20 @@ export function MessageList({
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
+  const [suggesting, setSuggesting] = useState(
+    initialMessages.at(-1)?.direction === "in", // we start suggesting on load in that case
+  );
   const lastId = useRef(initialMessages.at(-1)?.id ?? 0);
+  const autoSuggested = useRef(false);
+  const listRef = useRef<HTMLDivElement>(null);
+  const stickToBottom = useRef(true);
+
+    function onScroll() {
+      const el = listRef.current;
+      if (!el) return;
+      // "at the bottom" = within 40px of it
+      stickToBottom.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+    }
 
   const poll = useCallback(async () => {
     try {
@@ -42,6 +55,7 @@ export function MessageList({
     }
   }, [buyerId]);
 
+  // Polling loop
   useEffect(() => {
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout>;
@@ -57,6 +71,22 @@ export function MessageList({
       clearTimeout(timer);
     };
   }, [poll]);
+
+  // On page load: if the buyer wrote last, suggest a reply once.
+  useEffect(() => {
+    if (autoSuggested.current) return;
+    autoSuggested.current = true;
+    if (initialMessages.at(-1)?.direction !== "in") return;
+
+    suggestReply(buyerId)
+      .then((result) => {
+        if ("error" in result) setError(result.error);
+        // don't overwrite something the realtor started typing
+        else setText((prev) => (prev.trim() ? prev : result.text));
+      })
+      .catch(() => setError("Could not generate a suggestion"))
+      .finally(() => setSuggesting(false));
+  }, [buyerId, initialMessages]);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -75,30 +105,59 @@ export function MessageList({
     }
   }
 
+  async function onSuggest() {
+    setSuggesting(true);
+    setError(null);
+    try {
+      const result = await suggestReply(buyerId);
+      if ("error" in result) setError(result.error);
+      else setText(result.text);
+    } finally {
+      setSuggesting(false);
+    }
+  }
+
+    // Keep the box scrolled to the bottom when messages change (and on first load)
+  useEffect(() => {
+    const el = listRef.current;
+    if (el && stickToBottom.current) el.scrollTop = el.scrollHeight;
+  }, [messages]);
+
   return (
     <div>
-      {messages.length === 0 ? (
-        <p>No messages yet.</p>
-      ) : (
-        <ul>
-          {messages.map((m) => (
-            <li key={m.id}>
-              <strong>{m.direction === "in" ? "Buyer" : "Us"}:</strong> {m.body}{" "}
-              <small suppressHydrationWarning>
-                {new Date(m.createdAt).toLocaleString("en-GB")}
-              </small>
-            </li>
-          ))}
-        </ul>
-      )}
+      <div
+        ref={listRef}
+        onScroll={onScroll}
+        className="h-96 overflow-y-scroll border p-2 [&::-webkit-scrollbar]:w-3 [&::-webkit-scrollbar-track]:bg-gray-100 [&::-webkit-scrollbar-thumb]:bg-gray-400"
+      >
+        {messages.length === 0 ? (
+          <p>No messages yet.</p>
+        ) : (
+          <ul>
+            {messages.map((m) => (
+              <li key={m.id}>
+                <strong>{m.direction === "in" ? "Buyer" : "Us"}:</strong> {m.body}{" "}
+                <small suppressHydrationWarning>
+                  {new Date(m.createdAt).toLocaleString("en-GB")}
+                </small>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
 
       <form onSubmit={onSubmit}>
-        <input
+        <textarea
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder="Message"
+          rows={4}
+          className="w-full border p-2"
         />
-        <button disabled={sending || !text.trim()}>
+        <button type="button" onClick={() => onSuggest()} disabled={suggesting || sending}>
+          {suggesting ? "Suggesting…" : "Suggest"}
+        </button>
+        <button disabled={sending || suggesting || !text.trim()}>
           {sending ? "Sending…" : "Send"}
         </button>
         {error && <p>{error}</p>}
