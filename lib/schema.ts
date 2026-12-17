@@ -9,6 +9,29 @@
     name: text("name").notNull(),
   });
 
+  export const showings = pgTable(
+  "showings",
+  {
+    id: serial("id").primaryKey(),
+    buyerId: integer("buyer_id")
+      .notNull()
+      .references(() => buyers.id, { onDelete: "cascade" }),
+    houseId: integer("house_id")
+      .notNull()
+      .references(() => houses.id, { onDelete: "cascade" }),
+    scheduledAt: timestamp("scheduled_at").notNull(),
+    comment: text("comment"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("showings_house_scheduled_idx").on(t.houseId, t.scheduledAt),
+    index("showings_buyer_idx").on(t.buyerId),
+  ],
+);
+
+export type Showing = typeof showings.$inferSelect;
+export type NewShowing = typeof showings.$inferInsert;
+
 export const buyerHouses = pgTable(
   "buyer_houses",
   {

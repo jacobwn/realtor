@@ -5,8 +5,6 @@ import { db } from "@/lib/db";
 import { buyers, phoneNumbers } from "@/lib/schema";
 import { requireAdmin } from "@/lib/require-admin";
 
-export const instant = false;
-
 export default async function BuyersPage() {
   await requireAdmin();
 

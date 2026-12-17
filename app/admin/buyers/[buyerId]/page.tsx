@@ -1,9 +1,17 @@
 import { asc, eq, isNull, and } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
-import { buyers, phoneNumbers, buyerHouses, houses } from "@/lib/schema";
+import { buyers, phoneNumbers, buyerHouses, houses, showings } from "@/lib/schema";
 import { requireAdmin } from "@/lib/require-admin";
-import { linkNumber, unlinkNumber, addInterest, removeInterest } from "./actions";
+import {
+  linkNumber,
+  unlinkNumber,
+  addInterest,
+  removeInterest,
+  addShowing,
+  updateShowingComment,
+  deleteShowing,
+} from "./actions";
 import { getMessagesForBuyer } from "@/lib/messages";
 import { MessageList } from "./message-list";
 
@@ -59,6 +67,18 @@ export default async function BuyerPage({
   const interested = houseRows.filter((h) => h.interestedId !== null);
   const available = houseRows.filter((h) => h.interestedId === null);
 
+  const buyerShowings = await db
+    .select({
+      id: showings.id,
+      address: houses.address,
+      scheduledAt: showings.scheduledAt,
+      comment: showings.comment,
+    })
+    .from(showings)
+    .innerJoin(houses, eq(houses.id, showings.houseId))
+    .where(eq(showings.buyerId, buyerId))
+    .orderBy(asc(showings.scheduledAt));
+
   return (
     <div className="mx-auto mt-24 flex max-w-xs flex-col gap-3">
       <h1 className="text-lg font-semibold">{buyer.name}</h1>
@@ -71,11 +91,25 @@ export default async function BuyerPage({
       ) : (
         <ul className="flex flex-col gap-2">
           {interested.map((h) => (
-            <li key={h.id} className="flex items-center justify-between gap-2">
-              <span>{h.address}</span>
-              <form action={removeInterest.bind(null, buyerId, h.id)}>
-                <button className="border px-2 py-1">Remove</button>
-              </form>
+            <li key={h.id}>
+              <div className="flex items-center justify-between gap-2">
+                <span>{h.address}</span>
+                <form action={removeInterest.bind(null, buyerId, h.id)}>
+                  <button className="border px-2 py-1">Remove</button>
+                </form>
+              </div>
+              <details>
+                <summary>Schedule showing</summary>
+                <form action={addShowing.bind(null, buyerId, h.id)}>
+                  <input type="datetime-local" name="scheduledAt" required />
+                  <textarea
+                    name="comment"
+                    placeholder="Comment (optional)"
+                    rows={2}
+                  />
+                  <button>Add showing</button>
+                </form>
+              </details>
             </li>
           ))}
         </ul>
@@ -95,6 +129,13 @@ export default async function BuyerPage({
             </li>
           ))}
         </ul>
+      )}
+
+      <h2 className="font-semibold">Showings</h2>
+      {buyerShowings.length === 0 ? (
+        <p>No showings yet.</p>
+      ) : (
+        <ShowingList items={buyerShowings} buyerId={buyerId} />
       )}
 
       {linked ? (
@@ -125,5 +166,43 @@ export default async function BuyerPage({
         </>
       )}
     </div>
+  );
+}
+
+type ShowingRow = {
+  id: number;
+  address: string;
+  scheduledAt: Date;
+  comment: string | null;
+};
+
+function ShowingList({
+  items,
+  buyerId,
+}: {
+  items: ShowingRow[];
+  buyerId: number;
+}) {
+  return (
+    <ul>
+      {items.map((s) => (
+        <li key={s.id}>
+          <div>{s.address}</div>
+          <small>{s.scheduledAt.toLocaleString("en-GB")}</small>
+          <form action={updateShowingComment.bind(null, buyerId, s.id)}>  
+            <textarea
+              name="comment"
+              defaultValue={s.comment ?? ""}
+              placeholder="Comment / feedback"
+              rows={2}
+            />
+            <button>Save</button>
+          </form>
+          <form action={deleteShowing.bind(null, buyerId, s.id)}>
+            <button>Delete</button>
+          </form>
+        </li>
+      ))}
+    </ul>
   );
 }

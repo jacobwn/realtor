@@ -3,11 +3,66 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
-import { phoneNumbers, buyerHouses } from "@/lib/schema";
+import { phoneNumbers, buyerHouses, showings } from "@/lib/schema";
 import { assertAdmin } from "@/lib/require-admin";
 import { after } from "next/server";
 import { sendMockMessage, simulateBuyerReply } from "@/lib/mock-whatsapp";
 import { generateSuggestion } from "@/lib/suggest-reply";
+
+export async function addShowing(
+  buyerId: number,
+  houseId: number,
+  formData: FormData,
+) {
+  await assertAdmin();
+  if (!Number.isInteger(buyerId) || !Number.isInteger(houseId)) {
+    throw new Error("Invalid id");
+  }
+
+  const raw = formData.get("scheduledAt");
+  const scheduledAt = typeof raw === "string" ? new Date(raw) : null;
+  if (!scheduledAt || Number.isNaN(scheduledAt.getTime())) {
+    throw new Error("Invalid date");
+  }
+  const comment = String(formData.get("comment") ?? "").trim() || null;
+
+  await db.insert(showings).values({ buyerId, houseId, scheduledAt, comment });
+
+  revalidatePath(path(buyerId));
+}
+
+export async function updateShowingComment(
+  buyerId: number,
+  showingId: number,
+  formData: FormData,
+) {
+  await assertAdmin();
+  if (!Number.isInteger(buyerId) || !Number.isInteger(showingId)) {
+    throw new Error("Invalid id");
+  }
+
+  const comment = String(formData.get("comment") ?? "").trim() || null;
+
+  await db
+    .update(showings)
+    .set({ comment })
+    .where(and(eq(showings.id, showingId), eq(showings.buyerId, buyerId)));
+
+  revalidatePath(path(buyerId));
+}
+
+export async function deleteShowing(buyerId: number, showingId: number) {
+  await assertAdmin();
+  if (!Number.isInteger(buyerId) || !Number.isInteger(showingId)) {
+    throw new Error("Invalid id");
+  }
+
+  await db
+    .delete(showings)
+    .where(and(eq(showings.id, showingId), eq(showings.buyerId, buyerId)));
+
+  revalidatePath(path(buyerId));
+}
 
 
 function path(buyerId: number) {
