@@ -10,13 +10,13 @@ export type ChatMessage = {
   createdAt: string; // ISO string, so it looks the same from the page and the API
 };
 
-/** Called by the mock now and by the real webhook later. */
-export async function recordIncomingMessage(input: {
-  from: string;
+export async function recordMessage(input: {
+  number: string; // the buyer's number, for both directions
+  direction: "in" | "out";
   body: string;
   waMessageId?: string;
 }) {
-  const { number } = await recordIncomingNumber(input.from);
+  const { number } = await recordIncomingNumber(input.number);
 
   const [phone] = await db
     .select({ id: phoneNumbers.id })
@@ -28,11 +28,11 @@ export async function recordIncomingMessage(input: {
     .insert(messages)
     .values({
       phoneNumberId: phone.id,
-      direction: "in",
+      direction: input.direction,
       body: input.body,
       waMessageId: input.waMessageId ?? null,
     })
-    .onConflictDoNothing(); // a retried webhook with the same waMessageId is ignored
+    .onConflictDoNothing(); // a retried event with the same waMessageId is ignored
 }
 
 /** Messages for the number linked to this buyer, newer than afterId. */
