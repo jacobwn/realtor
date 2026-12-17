@@ -13,9 +13,10 @@ const links: { href: string; label: string; show: Show }[] = [
   { href: "/register", label: "Register", show: "guest" },
   { href: "/login", label: "Login", show: "guest" },
   { href: "/export", label: "Export Excel", show: "user" },
-  { href: "/upload", label: "Upload Image", show: "user" },
   { href: "/admin/houses", label: "Houses", show: "admin" },
   { href: "/admin/buyers/new", label: "Make buyer", show: "admin" },
+  { href: "/admin/buyers", label: "Buyers", show: "admin" },
+  { href: "/houses", label: "Houses", show: "user" },
 ];
 
 export default async function Header() {
@@ -34,7 +35,7 @@ export default async function Header() {
     <header className="border-b border-gray-200">
       <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4">
         <Link href="/" className="text-lg font-bold">
-          MySite
+          Realtor
         </Link>
 
         <nav>
