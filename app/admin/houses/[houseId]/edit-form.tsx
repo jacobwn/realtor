@@ -12,6 +12,8 @@ type Props = {
     descriptionAdded: boolean;
     imagesAdded: boolean;
     sold: boolean;
+    commissionPercent: string;
+    price: string;
   };
 };
 
@@ -26,11 +28,34 @@ export function EditForm({ houseId, defaults }: Props) {
       <label>
         Address
         <input
-          type="text" 
+          type="text"
           name="address"
           defaultValue={defaults.address}
           maxLength={500}
           required
+        />
+      </label>
+
+      <label>
+        Price
+        <input
+          type="number"
+          name="price"
+          defaultValue={defaults.price}
+          min={0}
+          step={1}
+        />
+      </label>
+
+      <label>
+        Commission (%)
+        <input
+          type="number"
+          name="commissionPercent"
+          defaultValue={defaults.commissionPercent}
+          min={0}
+          max={100}
+          step="0.01"
         />
       </label>
 
@@ -61,7 +86,6 @@ export function EditForm({ houseId, defaults }: Props) {
           />{" "}
           Description added
         </label>
-
         <label>
           <input
             type="checkbox"
@@ -70,7 +94,6 @@ export function EditForm({ houseId, defaults }: Props) {
           />{" "}
           Images added
         </label>
-
         <label>
           <input type="checkbox" name="sold" defaultChecked={defaults.sold} />{" "}
           Sold

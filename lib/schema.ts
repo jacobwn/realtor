@@ -1,6 +1,6 @@
   import { user } from "./auth-schema";
   export * from "./auth-schema";
-  import { pgTable, serial, text, integer, timestamp, boolean, index, primaryKey } from "drizzle-orm/pg-core";
+  import { pgTable, serial, text, integer, timestamp, boolean, index, primaryKey, doublePrecision } from "drizzle-orm/pg-core";
   import { pgEnum } from 'drizzle-orm/pg-core';
 
   export const favouriteFoods = pgTable("favourite_foods", {
@@ -82,14 +82,13 @@ export const buyerHouses = pgTable(
   export const houses = pgTable('houses', {
     id: serial('id').primaryKey(),
     address: text('address').notNull(),
-
     findersComment: text('finders_comment'),
     realtorsComment: text('realtors_comment'),
     contactDetails: text('contact_details').notNull(),
-    
+    price: integer('price'),
+    commissionPercent: doublePrecision('commission_percent'), // nullable
     finderId: text('finder_id')
       .references(() => user.id, { onDelete: 'set null' }),
-
     description: text('description'),
     descriptionAdded: boolean('description_added').notNull().default(false),
     imagesAdded: boolean('images_added').notNull().default(false),

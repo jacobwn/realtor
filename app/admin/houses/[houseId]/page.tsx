@@ -71,6 +71,8 @@ export default async function HousePage({
           descriptionAdded: house.descriptionAdded,
           imagesAdded: house.imagesAdded,
           sold: house.sold,
+          commissionPercent: house.commissionPercent?.toString() ?? "",
+          price: house.price?.toString() ?? "",
         }}
       />
 

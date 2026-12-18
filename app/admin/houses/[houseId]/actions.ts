@@ -18,6 +18,8 @@ const editSchema = createUpdateSchema(houses, {
   address: (s) => s.trim().min(1).max(500), //
   realtorsComment: (s) => s.trim().max(5000),
   description: (s) => s.trim().max(10000),
+  commissionPercent: z.number().min(0).max(100).nullable(),
+  price: z.number().int().min(0).nullable(),
 }).pick({
   address: true,
   realtorsComment: true,
@@ -25,7 +27,14 @@ const editSchema = createUpdateSchema(houses, {
   descriptionAdded: true,
   imagesAdded: true,
   sold: true,
+  commissionPercent: true,
+  price: true,
 });
+
+function optionalNumber(v: FormDataEntryValue | null) {
+  const s = String(v ?? "").trim();
+  return s === "" ? null : Number(s);
+}
 
 export async function updateHouse(
   houseId: number,
@@ -42,8 +51,10 @@ export async function updateHouse(
     descriptionAdded: formData.get("descriptionAdded") === "on",
     imagesAdded: formData.get("imagesAdded") === "on",
     sold: formData.get("sold") === "on",
+    commissionPercent: optionalNumber(formData.get("commissionPercent")),
+    price: optionalNumber(formData.get("price")),
   });
-  if (!parsed.success) return { ok: false, error: "Invalid input (address required, text too long?)" };
+  if (!parsed.success) return { ok: false, error: "Invalid input (address required, number or text out of range?)" };
 
   const d = parsed.data;
 
@@ -57,6 +68,8 @@ export async function updateHouse(
       descriptionAdded: d.descriptionAdded,
       imagesAdded: d.imagesAdded,
       sold: d.sold,
+      commissionPercent: d.commissionPercent ?? null,
+      price: d.price ?? null,
     })
     .where(eq(houses.id, houseId));
 
