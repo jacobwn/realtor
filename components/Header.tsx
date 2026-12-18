@@ -10,7 +10,7 @@
   const links: { href: string; label: string; show: Show }[] = [
     { href: "/", label: "Home", show: "all" },
     { href: "/dashboard", label: "Dashboard", show: "user" },
-    { href: "/foods", label: "Foods", show: "admin" },
+    { href: "/dashboard", label: "Dashboard", show: "admin" },
     { href: "/houses/new", label: "Upload a House", show: "user" },
     { href: "/register", label: "Register", show: "guest" },
     { href: "/login", label: "Login", show: "guest" },
