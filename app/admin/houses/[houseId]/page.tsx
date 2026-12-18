@@ -47,14 +47,14 @@ export default async function HousePage({
     })),
   );
 
-    return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-4 p-6">
-      <Link href="/admin/houses" className="text-sm underline">
+  return (
+    <main className="mx-auto mt-24 flex max-w-2xl flex-col gap-4 p-6">
+      <Link href="/admin/houses" className="text-sm text-gray-500 hover:underline">
         ← All houses
       </Link>
       <h1 className="text-2xl font-semibold">{house.address}</h1>
 
-      <div className="flex flex-col gap-1">
+      <div className="flex flex-col gap-1 text-sm">
         <p>Found by: {finderName ?? "—"}</p>
         <p>Contact details: {house.contactDetails}</p>
         <p className="whitespace-pre-wrap">
@@ -76,7 +76,7 @@ export default async function HousePage({
         }}
       />
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2 text-sm">
         <span>
           Owner contacted:{" "}
           {house.ownerContactedAt
@@ -84,11 +84,11 @@ export default async function HousePage({
             : "Not yet"}
         </span>
         <form action={setContacted.bind(null, houseId, true)}>
-          <button className="rounded border px-2 py-1">Mark contacted now</button>
+          <button className="border px-2 py-1">Mark contacted now</button>
         </form>
         {house.ownerContactedAt && (
           <form action={setContacted.bind(null, houseId, false)}>
-            <button className="rounded border px-2 py-1">Clear</button>
+            <button className="border px-2 py-1">Clear</button>
           </form>
         )}
       </div>
@@ -96,24 +96,24 @@ export default async function HousePage({
       <h2 className="text-xl font-semibold">Images</h2>
       <UploadForm houseId={houseId} />
       {imageRows.length === 0 ? (
-        <p>No images yet.</p>
+        <p className="text-sm text-gray-500">No images yet.</p>
       ) : (
-        <ul className="flex flex-col gap-1">
+        <ul className="flex flex-col gap-2">
           {imageRows.map((img) => (
-            <li key={img.id}>
+            <li key={img.id} className="flex items-center justify-between border p-2">
               <a
                 href={img.url}
                 target="_blank"
                 rel="noreferrer"
-                className="underline"
+                className="truncate text-sm hover:underline"
               >
                 {img.name}
-              </a>{" "}
+              </a>
               <DeleteButton houseId={houseId} imageId={img.id} />
             </li>
           ))}
         </ul>
       )}
-    </div>
+    </main>
   );
 }

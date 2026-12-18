@@ -17,6 +17,10 @@ type Props = {
   };
 };
 
+const label = "flex flex-col gap-1 text-sm";
+const field = "border p-2 text-base";
+const check = "flex items-center gap-2 text-sm";
+
 export function EditForm({ houseId, defaults }: Props) {
   const [state, action, pending] = useActionState(
     updateHouse.bind(null, houseId),
@@ -25,7 +29,7 @@ export function EditForm({ houseId, defaults }: Props) {
 
   return (
     <form action={action} className="flex flex-col gap-3">
-      <label>
+      <label className={label}>
         Address
         <input
           type="text"
@@ -33,10 +37,11 @@ export function EditForm({ houseId, defaults }: Props) {
           defaultValue={defaults.address}
           maxLength={500}
           required
+          className={field}
         />
       </label>
 
-      <label>
+      <label className={label}>
         Price
         <input
           type="number"
@@ -44,10 +49,11 @@ export function EditForm({ houseId, defaults }: Props) {
           defaultValue={defaults.price}
           min={0}
           step={1}
+          className={field}
         />
       </label>
 
-      <label>
+      <label className={label}>
         Commission (%)
         <input
           type="number"
@@ -56,56 +62,69 @@ export function EditForm({ houseId, defaults }: Props) {
           min={0}
           max={100}
           step="0.01"
+          className={field}
         />
       </label>
 
-      <label>
+      <label className={label}>
         Realtor&apos;s comment
         <textarea
           name="realtorsComment"
           defaultValue={defaults.realtorsComment}
           maxLength={5000}
+          rows={3}
+          className={field}
         />
       </label>
 
-      <label>
+      <label className={label}>
         Description
         <textarea
           name="description"
           defaultValue={defaults.description}
           maxLength={10000}
+          rows={5}
+          className={field}
         />
       </label>
 
       <div className="flex flex-wrap gap-4">
-        <label>
+        <label className={check}>
           <input
             type="checkbox"
             name="descriptionAdded"
             defaultChecked={defaults.descriptionAdded}
-          />{" "}
+          />
           Description added
         </label>
-        <label>
+        <label className={check}>
           <input
             type="checkbox"
             name="imagesAdded"
             defaultChecked={defaults.imagesAdded}
-          />{" "}
+          />
           Images added
         </label>
-        <label>
-          <input type="checkbox" name="sold" defaultChecked={defaults.sold} />{" "}
+        <label className={check}>
+          <input type="checkbox" name="sold" defaultChecked={defaults.sold} />
           Sold
         </label>
       </div>
 
-      <div>
-        <button type="submit" disabled={pending}>
+      <div className="flex items-center gap-3">
+        <button
+          type="submit"
+          disabled={pending}
+          className="bg-black px-4 py-2 text-white disabled:opacity-50"
+        >
           {pending ? "Saving…" : "Save changes"}
         </button>
-        {!pending && state?.ok && " Saved ✓"}
-        {!pending && state && !state.ok && ` ${state.error}`}
+        {!pending && state?.ok && (
+          <span className="text-sm text-green-600">Saved ✓</span>
+        )}
+        {!pending && state && !state.ok && (
+          <span className="text-sm text-red-600">{state.error}</span>
+        )}
       </div>
     </form>
   );

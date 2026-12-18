@@ -40,8 +40,8 @@ export function UploadForm({ houseId }: { houseId: number }) {
     }
   }
 
-  return (
-    <div>
+    return (
+    <div className="flex flex-col gap-2">
       <input
         ref={inputRef}
         type="file"
@@ -49,9 +49,9 @@ export function UploadForm({ houseId }: { houseId: number }) {
         multiple
         disabled={busy}
         onChange={onChange}
-        className="border p-2"
+        className="border p-2 text-sm"
       />
-      {message && <p>{message}</p>}
+      {message && <p className="text-sm text-gray-500">{message}</p>}
     </div>
   );
 }

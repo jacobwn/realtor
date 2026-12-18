@@ -16,18 +16,18 @@ export default async function AdminHousesPage() {
     .orderBy(asc(houses.address));
 
   return (
-    <main className="p-6">
-      <h1 className="mb-4 text-2xl font-semibold">Houses ({rows.length})</h1>
+    <main className="mx-auto mt-24 flex max-w-xs flex-col gap-3">
+      <h1 className="text-lg font-semibold">Houses ({rows.length})</h1>
 
       {rows.length === 0 ? (
-        <p className="text-muted-foreground">No houses yet.</p>
+        <p className="text-sm text-gray-500">No houses yet.</p>
       ) : (
-        <ul className="space-y-2">
+        <ul className="flex flex-col gap-3">
           {rows.map((house) => (
             <li key={house.id}>
               <Link
                 href={`/admin/houses/${house.id}`}
-                className="text-blue-600 hover:underline"
+                className="block border p-2 hover:bg-black hover:text-white"
               >
                 {house.address}
               </Link>
