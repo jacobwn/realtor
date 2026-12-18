@@ -6,10 +6,12 @@ import { updateHouse } from "./actions";
 type Props = {
   houseId: number;
   defaults: {
+    address: string;
     realtorsComment: string;
     description: string;
     descriptionAdded: boolean;
     imagesAdded: boolean;
+    sold: boolean;
   };
 };
 
@@ -21,6 +23,17 @@ export function EditForm({ houseId, defaults }: Props) {
 
   return (
     <form action={action} className="flex flex-col gap-3">
+      <label>
+        Address
+        <input
+          type="text" 
+          name="address"
+          defaultValue={defaults.address}
+          maxLength={500}
+          required
+        />
+      </label>
+
       <label>
         Realtor&apos;s comment
         <textarea
@@ -39,23 +52,30 @@ export function EditForm({ houseId, defaults }: Props) {
         />
       </label>
 
-      <label>
-        <input
-          type="checkbox"
-          name="descriptionAdded"
-          defaultChecked={defaults.descriptionAdded}
-        />{" "}
-        Description added
-      </label>
+      <div className="flex flex-wrap gap-4">
+        <label>
+          <input
+            type="checkbox"
+            name="descriptionAdded"
+            defaultChecked={defaults.descriptionAdded}
+          />{" "}
+          Description added
+        </label>
 
-      <label>
-        <input
-          type="checkbox"
-          name="imagesAdded"
-          defaultChecked={defaults.imagesAdded}
-        />{" "}
-        Images added
-      </label>
+        <label>
+          <input
+            type="checkbox"
+            name="imagesAdded"
+            defaultChecked={defaults.imagesAdded}
+          />{" "}
+          Images added
+        </label>
+
+        <label>
+          <input type="checkbox" name="sold" defaultChecked={defaults.sold} />{" "}
+          Sold
+        </label>
+      </div>
 
       <div>
         <button type="submit" disabled={pending}>

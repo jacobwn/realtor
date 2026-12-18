@@ -93,6 +93,7 @@ export const buyerHouses = pgTable(
     description: text('description'),
     descriptionAdded: boolean('description_added').notNull().default(false),
     imagesAdded: boolean('images_added').notNull().default(false),
+    sold: boolean('sold').notNull().default(false),
 
     ownerContactedAt: timestamp('owner_contacted_at'),
   });

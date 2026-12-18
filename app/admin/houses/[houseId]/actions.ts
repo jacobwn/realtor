@@ -15,13 +15,16 @@ async function assertAdmin() {
 export type FormState = { ok: boolean; error?: string } | null;
 
 const editSchema = createUpdateSchema(houses, {
+  address: (s) => s.trim().min(1).max(500), //
   realtorsComment: (s) => s.trim().max(5000),
   description: (s) => s.trim().max(10000),
 }).pick({
+  address: true,
   realtorsComment: true,
   description: true,
   descriptionAdded: true,
   imagesAdded: true,
+  sold: true,
 });
 
 export async function updateHouse(
@@ -33,12 +36,14 @@ export async function updateHouse(
   if (!Number.isInteger(houseId)) return { ok: false, error: "Invalid house" };
 
   const parsed = editSchema.safeParse({
+    address: String(formData.get("address") ?? ""),
     realtorsComment: String(formData.get("realtorsComment") ?? ""),
     description: String(formData.get("description") ?? ""),
     descriptionAdded: formData.get("descriptionAdded") === "on",
     imagesAdded: formData.get("imagesAdded") === "on",
+    sold: formData.get("sold") === "on",
   });
-  if (!parsed.success) return { ok: false, error: "Invalid input (text too long?)" };
+  if (!parsed.success) return { ok: false, error: "Invalid input (address required, text too long?)" };
 
   const d = parsed.data;
 
@@ -46,14 +51,17 @@ export async function updateHouse(
   await db
     .update(houses)
     .set({
+      address: d.address!,
       realtorsComment: d.realtorsComment || null,
       description: d.description || null,
       descriptionAdded: d.descriptionAdded,
       imagesAdded: d.imagesAdded,
+      sold: d.sold,
     })
     .where(eq(houses.id, houseId));
 
   revalidatePath(`/admin/houses/${houseId}`);
+  revalidatePath("/admin/houses");
   return { ok: true };
 }
 

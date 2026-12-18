@@ -10,6 +10,8 @@ import { EditForm } from "./edit-form";
 import { UploadForm } from "./upload-form";
 import { DeleteButton } from "./delete-button";
 
+export const instant = false;
+
 export default async function HousePage({
   params,
 }: {
@@ -63,10 +65,12 @@ export default async function HousePage({
       <EditForm
         houseId={houseId}
         defaults={{
+          address: house.address,
           realtorsComment: house.realtorsComment ?? "",
           description: house.description ?? "",
           descriptionAdded: house.descriptionAdded,
           imagesAdded: house.imagesAdded,
+          sold: house.sold,
         }}
       />
 
