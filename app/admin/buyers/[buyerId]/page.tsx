@@ -14,6 +14,7 @@ import {
 } from "./actions";
 import { getMessagesForBuyer } from "@/lib/messages";
 import { MessageList } from "./message-list";
+import { BuyerCommentForm } from "./buyer-comment-form";
 
 export const instant = false;
 
@@ -29,7 +30,7 @@ export default async function BuyerPage({
   if (!Number.isInteger(buyerId)) notFound();
 
   const [buyer] = await db
-    .select({ name: buyers.name })
+    .select({ name: buyers.name, comment: buyers.comment })
     .from(buyers)
     .where(eq(buyers.id, buyerId))
     .limit(1);
@@ -82,6 +83,7 @@ export default async function BuyerPage({
   return (
     <div className="mx-auto mt-24 flex max-w-xs flex-col gap-3">
       <h1 className="text-lg font-semibold">{buyer.name}</h1>
+      <BuyerCommentForm buyerId={buyerId} initialComment={buyer.comment ?? ""} />
 
       <h2 className="font-semibold">Phone number</h2>
 
@@ -189,7 +191,7 @@ function ShowingList({
         <li key={s.id}>
           <div>{s.address}</div>
           <small>{s.scheduledAt.toLocaleString("en-GB")}</small>
-          <form action={updateShowingComment.bind(null, buyerId, s.id)}>  
+          <form action={updateShowingComment.bind(null, buyerId, s.id)}>
             <textarea
               name="comment"
               defaultValue={s.comment ?? ""}

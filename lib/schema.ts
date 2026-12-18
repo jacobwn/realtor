@@ -73,10 +73,7 @@ export const buyerHouses = pgTable(
   export const buyers = pgTable("buyers", {
     id: serial("id").primaryKey(),
     name: text("name").notNull(),
-    // contactDetails: text('contact_details').notNull(),
-    // realtorsComment: text('realtors_comment'),
-
-    email: text("email").notNull().unique(),
+    comment: text('comment'),
   });
 
   export const houses = pgTable('houses', {

@@ -16,12 +16,11 @@ export function CreateBuyerForm() {
         className="border p-2"
       />
 
-      <input
-        name="email"
-        type="email"
-        placeholder="Email"
-        required
-        defaultValue={state?.values?.email}
+      <textarea
+        name="comment"
+        placeholder="Comment (optional)"
+        rows={3}
+        defaultValue={state?.values?.comment}
         className="border p-2"
       />
 

@@ -9,13 +9,18 @@ import { assertAdmin } from "@/lib/require-admin";
 export type CreateBuyerState = {
   ok: boolean;
   error?: string;
-  values?: { name: string; email: string }; // to refill the form on error
+  values?: { name: string; comment: string }; // to refill the form on error
 } | null;
 
 const createSchema = createInsertSchema(buyers, {
   name: (s) => s.trim().min(1, "Name is required").max(200),
-  email: (s) => s.trim().toLowerCase().email("Invalid email").max(320),
-}).pick({ name: true, email: true });
+  comment: (s) =>
+    s
+      .trim()
+      .max(2000)
+      .transform((v) => (v === "" ? null : v))
+      .nullish(),
+}).pick({ name: true, comment: true });
 
 export async function createBuyer(
   _prev: CreateBuyerState,
@@ -25,7 +30,7 @@ export async function createBuyer(
 
   const values = {
     name: String(formData.get("name") ?? ""),
-    email: String(formData.get("email") ?? ""),
+    comment: String(formData.get("comment") ?? ""),
   };
 
   const parsed = createSchema.safeParse(values);
@@ -33,16 +38,7 @@ export async function createBuyer(
     return { ok: false, error: parsed.error.issues[0].message, values };
   }
 
-  try {
-    await db.insert(buyers).values(parsed.data);
-  } catch (e) {
-    // Postgres unique violation (code location depends on the driver/drizzle version)
-    const err = e as { code?: string; cause?: { code?: string } };
-    if ((err.cause?.code ?? err.code) === "23505") {
-      return { ok: false, error: "A buyer with that email already exists", values };
-    }
-    throw e;
-  }
+  await db.insert(buyers).values(parsed.data);
 
   revalidatePath("/admin/buyers");
   return { ok: true };

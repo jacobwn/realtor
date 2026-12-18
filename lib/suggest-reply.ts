@@ -8,6 +8,8 @@ async function loadBuyerContext(number: string) {
     .select({
       address: houses.address,
       description: houses.description,
+      price: houses.price,
+      sold: houses.sold,
     })
     .from(phoneNumbers)
     .innerJoin(buyers, eq(phoneNumbers.buyerId, buyers.id))
@@ -22,7 +24,16 @@ async function loadBuyerContext(number: string) {
   return {
     // A buyer with no houses still returns one row, with null house columns.
     houses: rows.flatMap((r) =>
-      r.address ? [{ address: r.address, description: r.description }] : [],
+      r.address
+        ? [
+            {
+              address: r.address,
+              description: r.description,
+              price: r.price,
+              sold: r.sold ?? false,
+            },
+          ]
+        : [],
     ),
   };
 }
@@ -37,10 +48,12 @@ function formatContext(ctx: BuyerContext): string {
   if (ctx.houses.length > 0) {
     lines.push("Houses this buyer is interested in:");
     ctx.houses.forEach((h, i) => {
+      const status = h.sold ? "SOLD" : "available";
+      const price = h.price != null ? h.price.toLocaleString("en-US") : "price not set";
       const detail = h.description
         ? `: ${h.description.slice(0, 600)}`
         : " (no description yet)";
-      lines.push(`${i + 1}. ${h.address}${detail}`);
+      lines.push(`${i + 1}. ${h.address} [${status}, ${price}]${detail}`);
     });
   } else {
     lines.push("No houses have been linked to this buyer yet.");
@@ -93,8 +106,12 @@ export async function generateSuggestion(number: string): Promise<string> {
               "friendly opening message. Output only the message text, with no quotes or explanation.\n\n" +
               "Use the context below when it helps, for example to refer to a specific house. " +
               "Only state facts that appear in this context. " +
-              "If the buyer asks something it doesn't cover (price, size, viewing times), " +
-              "don't guess. Say the realtor will check and get back to them.\n\n" +
+              "If the buyer asks something it doesn't cover (size, viewing times), " +
+              "don't guess. Say the realtor will check and get back to them. " +
+              "If a house is marked SOLD, don't offer viewings or negotiation for it. " +
+              "Tell the buyer it's no longer available and, if other houses are listed, " +
+              "suggest one of those instead. " +
+              "If a price says 'price not set', don't guess it, say the realtor will check.\n\n" +
               formatContext(ctx),
           },
           ...history,

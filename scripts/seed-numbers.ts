@@ -1,7 +1,7 @@
 // scripts/seed-numbers.ts
 import { recordIncomingNumber } from "@/lib/phone-numbers";
 
-const numbers = ["+31612345678", "+31687654321", "+31611112222"];
+const numbers = ["+31612345678", "+31687654321", "+31611112222", "+31611112299"];
 
 async function main() {
   for (const n of numbers) {

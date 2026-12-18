@@ -2,6 +2,14 @@ DATABASE_URL="xxx" npx drizzle-kit push
 
 DATABASE_URL="xxx" npx tsx seed-numbers.ts
 
+# Misc
+    - There are three types of users.
+        - The non logged in buyer (he watches generic houses etc)
+        - The logged in finder
+            - Saved in better auth table with role as "user"
+        - The realtor
+            - He is signned in as "admin"
+
 # Buyers
 app/api:
     /admin/buyers/[buyerId]/message: 

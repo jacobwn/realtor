@@ -3,11 +3,45 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
-import { phoneNumbers, buyerHouses, showings } from "@/lib/schema";
+import { buyers, phoneNumbers, buyerHouses, showings } from "@/lib/schema";
 import { assertAdmin } from "@/lib/require-admin";
 import { after } from "next/server";
 import { sendMockMessage, simulateBuyerReply } from "@/lib/mock-whatsapp";
 import { generateSuggestion } from "@/lib/suggest-reply";
+
+export type UpdateBuyerCommentState = {
+  ok: boolean;
+  error?: string;
+  values?: { comment: string }; // to keep what was typed on error
+} | null;
+
+export async function updateBuyerComment(
+  buyerId: number,
+  _prev: UpdateBuyerCommentState,
+  formData: FormData,
+): Promise<UpdateBuyerCommentState> {
+  await assertAdmin();
+  if (!Number.isInteger(buyerId)) throw new Error("Invalid id");
+
+  const raw = String(formData.get("comment") ?? "");
+  const comment = raw.trim();
+
+  if (comment.length > 2000) {
+    return {
+      ok: false,
+      error: "Comment is too long (max 2000 characters)",
+      values: { comment: raw },
+    };
+  }
+
+  await db
+    .update(buyers)
+    .set({ comment: comment || null })
+    .where(eq(buyers.id, buyerId));
+
+  revalidatePath(path(buyerId));
+  return { ok: true };
+}
 
 export async function addShowing(
   buyerId: number,
