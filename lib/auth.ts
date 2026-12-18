@@ -34,6 +34,18 @@ export const auth = betterAuth({
         required: false,
         input: false, // clients can't set this themselves
       },
+      commissionShare: {
+        type: "number",
+        required: false,
+        defaultValue: 40,
+        input: false, // clients can't set or edit their own share
+      },
+      recruitCommissionShare: {
+        type: "number",
+        required: false,
+        defaultValue: 10, // placeholder, use your real default
+        input: false,
+      },
     },
   },
   databaseHooks: {
