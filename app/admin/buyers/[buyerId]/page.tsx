@@ -85,8 +85,6 @@ export default async function BuyerPage({
       <h1 className="text-lg font-semibold">{buyer.name}</h1>
       <BuyerCommentForm buyerId={buyerId} initialComment={buyer.comment ?? ""} />
 
-      <h2 className="font-semibold">Phone number</h2>
-
       <h2 className="font-semibold">Interested in</h2>
       {interested.length === 0 ? (
         <p className="text-sm">No houses selected.</p>
@@ -100,16 +98,29 @@ export default async function BuyerPage({
                   <button className="border px-2 py-1">Remove</button>
                 </form>
               </div>
-              <details>
-                <summary>Schedule showing</summary>
-                <form action={addShowing.bind(null, buyerId, h.id)}>
-                  <input type="datetime-local" name="scheduledAt" required />
+              <details className="mt-1">
+                <summary className="cursor-pointer text-sm">
+                  Schedule showing
+                </summary>
+                <form
+                  action={addShowing.bind(null, buyerId, h.id)}
+                  className="mt-2 flex flex-col gap-2"
+                >
+                  <input
+                    type="datetime-local"
+                    name="scheduledAt"
+                    required
+                    className="border px-2 py-1"
+                  />
                   <textarea
                     name="comment"
                     placeholder="Comment (optional)"
                     rows={2}
+                    className="border px-2 py-1"
                   />
-                  <button>Add showing</button>
+                  <button className="bg-black px-2 py-1 text-white">
+                    Add showing
+                  </button>
                 </form>
               </details>
             </li>
@@ -135,7 +146,7 @@ export default async function BuyerPage({
 
       <h2 className="font-semibold">Showings</h2>
       {buyerShowings.length === 0 ? (
-        <p>No showings yet.</p>
+        <p className="text-sm">No showings yet.</p>
       ) : (
         <ShowingList items={buyerShowings} buyerId={buyerId} />
       )}
@@ -186,22 +197,32 @@ function ShowingList({
   buyerId: number;
 }) {
   return (
-    <ul>
+    <ul className="flex flex-col gap-3">
       {items.map((s) => (
-        <li key={s.id}>
-          <div>{s.address}</div>
-          <small>{s.scheduledAt.toLocaleString("en-GB")}</small>
-          <form action={updateShowingComment.bind(null, buyerId, s.id)}>
+        <li key={s.id} className="flex flex-col gap-2">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-col">
+              <span>{s.address}</span>
+              <small className="text-sm text-gray-500">
+                {s.scheduledAt.toLocaleString("en-GB")}
+              </small>
+            </div>
+            <form action={deleteShowing.bind(null, buyerId, s.id)}>
+              <button className="border px-2 py-1">Delete</button>
+            </form>
+          </div>
+          <form
+            action={updateShowingComment.bind(null, buyerId, s.id)}
+            className="flex flex-col gap-2"
+          >
             <textarea
               name="comment"
               defaultValue={s.comment ?? ""}
               placeholder="Comment / feedback"
               rows={2}
+              className="border px-2 py-1"
             />
-            <button>Save</button>
-          </form>
-          <form action={deleteShowing.bind(null, buyerId, s.id)}>
-            <button>Delete</button>
+            <button className="bg-black px-2 py-1 text-white">Save</button>
           </form>
         </li>
       ))}
