@@ -14,6 +14,7 @@ type Props = {
     sold: boolean;
     commissionPercent: string;
     price: string;
+    postToFacebook: boolean;
   };
 };
 
@@ -108,6 +109,14 @@ export function EditForm({ houseId, defaults }: Props) {
         <label className={check}>
           <input type="checkbox" name="sold" defaultChecked={defaults.sold} />
           Sold
+        </label>
+        <label className={check}>
+          <input
+            type="checkbox"
+            name="postToFacebook"
+            defaultChecked={defaults.postToFacebook}
+          />
+          Post to Facebook
         </label>
       </div>
 

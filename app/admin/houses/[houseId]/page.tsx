@@ -9,6 +9,7 @@ import { setContacted } from "./actions";
 import { EditForm } from "./edit-form";
 import { UploadForm } from "./upload-form";
 import { DeleteButton } from "./delete-button";
+import { DeleteHouseButton } from "./delete-house-button";
 
 export const instant = false;
 
@@ -73,6 +74,7 @@ export default async function HousePage({
           sold: house.sold,
           commissionPercent: house.commissionPercent?.toString() ?? "",
           price: house.price?.toString() ?? "",
+          postToFacebook: house.postToFacebook,
         }}
       />
 
@@ -114,6 +116,9 @@ export default async function HousePage({
           ))}
         </ul>
       )}
+      <div>
+        <DeleteHouseButton houseId={houseId} />
+      </div>
     </main>
   );
 }

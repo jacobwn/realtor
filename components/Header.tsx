@@ -9,6 +9,7 @@
 
   const links: { href: string; label: string; show: Show }[] = [
     { href: "/", label: "Home", show: "all" },
+    { href: "/guest-houses", label: "Houses", show: "guest" },
     { href: "/dashboard", label: "Dashboard", show: "user" },
     { href: "/dashboard", label: "Dashboard", show: "admin" },
     { href: "/houses/new", label: "Upload a House", show: "user" },
@@ -19,6 +20,7 @@
     { href: "/admin/buyers/new", label: "Make buyer", show: "admin" },
     { href: "/admin/buyers", label: "Buyers", show: "admin" },
     { href: "/houses", label: "Houses", show: "user" },
+    { href: "/admin/facebook", label: "Facebook posts", show: "admin" },
   ];
 
   export default async function Header() {

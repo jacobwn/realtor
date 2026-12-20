@@ -2,10 +2,12 @@
 
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { houses } from "@/lib/schema";
+import { houseImages, houses } from "@/lib/schema";
 import { getAdminSession } from "@/lib/require-admin";
+import { deleteObject } from "@/lib/s3";
 import { createUpdateSchema } from "drizzle-zod";
 
 async function assertAdmin() {
@@ -27,6 +29,7 @@ const editSchema = createUpdateSchema(houses, {
   descriptionAdded: true,
   imagesAdded: true,
   sold: true,
+  postToFacebook: true,
   commissionPercent: true,
   price: true,
 });
@@ -51,6 +54,7 @@ export async function updateHouse(
     descriptionAdded: formData.get("descriptionAdded") === "on",
     imagesAdded: formData.get("imagesAdded") === "on",
     sold: formData.get("sold") === "on",
+    postToFacebook: formData.get("postToFacebook") === "on",
     commissionPercent: optionalNumber(formData.get("commissionPercent")),
     price: optionalNumber(formData.get("price")),
   });
@@ -68,6 +72,7 @@ export async function updateHouse(
       descriptionAdded: d.descriptionAdded,
       imagesAdded: d.imagesAdded,
       sold: d.sold,
+      postToFacebook: d.postToFacebook,
       commissionPercent: d.commissionPercent ?? null,
       price: d.price ?? null,
     })
@@ -88,4 +93,24 @@ export async function setContacted(houseId: number, contacted: boolean) {
     .where(eq(houses.id, houseId));
 
   revalidatePath(`/admin/houses/${houseId}`);
+}
+
+export async function deleteHouse(houseId: number) {
+  await assertAdmin();
+  if (!Number.isInteger(houseId)) throw new Error("Invalid house");
+
+  // Bucket objects first, then the house. The database cascade removes the image rows,
+  // showings, buyer links and Facebook post rows. If an S3 delete fails, the house still
+  // exists and the delete can be retried.
+  const images = await db
+    .select({ key: houseImages.key })
+    .from(houseImages)
+    .where(eq(houseImages.houseId, houseId));
+
+  for (const img of images) await deleteObject(img.key);
+
+  await db.delete(houses).where(eq(houses.id, houseId));
+
+  revalidatePath("/admin/houses");
+  redirect("/admin/houses");
 }

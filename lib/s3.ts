@@ -18,6 +18,19 @@ const s3 = new S3Client({
   requestChecksumCalculation: "WHEN_REQUIRED", // keeps presigned PUT URLs free of checksum params
 });
 
+/** Short-lived URL that makes the browser download the file instead of showing it. */
+export function presignDownload(key: string, filename: string) {
+  return getSignedUrl(
+    s3,
+    new GetObjectCommand({
+      Bucket,
+      Key: key,
+      ResponseContentDisposition: `attachment; filename="${filename}"`,
+    }),
+    { expiresIn: 3600 },
+  );
+}
+
 /** Short-lived URL the browser PUTs the file to. The browser must send the same Content-Type. */
 export function presignUpload(key: string, contentType: string) {
   return getSignedUrl(s3, new PutObjectCommand({ Bucket, Key: key, ContentType: contentType }), {

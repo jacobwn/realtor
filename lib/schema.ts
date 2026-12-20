@@ -9,6 +9,29 @@
     name: text("name").notNull(),
   });
 
+  export const facebookGroups = pgTable("facebook_groups", {
+    id: serial("id").primaryKey(),
+    name: text("name").notNull(),
+    url: text("url").notNull(),
+  });
+
+  export const houseFacebookPosts = pgTable(
+    "house_facebook_posts",
+    {
+      houseId: integer("house_id")
+        .notNull()
+        .references(() => houses.id, { onDelete: "cascade" }),
+      groupId: integer("group_id")
+        .notNull()
+        .references(() => facebookGroups.id, { onDelete: "cascade" }),
+      lastPostedAt: timestamp("last_posted_at").notNull().defaultNow(),
+    },
+    (t) => [
+      primaryKey({ columns: [t.houseId, t.groupId] }),
+      index("house_facebook_posts_group_posted_idx").on(t.groupId, t.lastPostedAt),
+    ],
+  );
+
   export const showings = pgTable(
   "showings",
   {
@@ -90,7 +113,8 @@ export const buyerHouses = pgTable(
     descriptionAdded: boolean('description_added').notNull().default(false),
     imagesAdded: boolean('images_added').notNull().default(false),
     sold: boolean('sold').notNull().default(false),
-
+    postToFacebook: boolean('post_to_facebook').notNull().default(true),
+    // What, why is the below one there for
     ownerContactedAt: timestamp('owner_contacted_at'),
   });
   export type House = typeof houses.$inferSelect;
