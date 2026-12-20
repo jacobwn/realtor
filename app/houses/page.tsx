@@ -96,17 +96,24 @@ function BuyerInterest({ buyer }: { buyer: Interest }) {
 
         {buyer.summaries.length > 0 && (
           <Collapsible title={`WhatsApp summaries (${buyer.summaries.length})`}>
-            <ul style={{ maxHeight: 320, overflowY: "auto" }}>
-              {buyer.summaries.map((s) => (
-                <li key={s.id}>
-                  <small>
-                    {when.format(s.at)} UTC ·{" "}
-                    {s.direction === "in" ? "Buyer" : "Us"}
-                  </small>
-                  <div>{s.text}</div>
-                </li>
-              ))}
-            </ul>
+            <ul
+  className="flex flex-col gap-1 p-1.5"
+  style={{ maxHeight: 320, overflowY: "auto" }}
+>
+  {buyer.summaries.map((s) => (
+    <li
+      key={s.id}
+      className={`max-w-[80%] rounded-lg border border-black px-2 py-1 text-sm ${
+        s.direction === "in" ? "self-start" : "self-end"
+      }`}
+    >
+      <div>{s.text}</div>
+      <small className="block text-right text-[11px] text-gray-500">
+        {when.format(s.at)} UTC
+      </small>
+    </li>
+  ))}
+</ul>
           </Collapsible>
         )}
       </Collapsible>
