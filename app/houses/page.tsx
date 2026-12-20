@@ -12,6 +12,7 @@ import {
   buyerHouses,
   phoneNumbers,
   messages,
+  showings,
 } from "@/lib/schema";
 import { presignView } from "@/lib/s3";
 import { Collapsible } from "@/components/collapsible";
@@ -47,6 +48,15 @@ type Interest = {
 };
 
 type Interests = Map<number, Interest[]>; // houseId -> interested buyers
+
+type Showing = {
+  id: number;
+  buyerLabel: string; // anonymised, same label as in "Interested buyers"
+  scheduledAt: Date;
+  comment: string | null;
+};
+
+type Showings = Map<number, Showing[]>; // houseId -> showings
 
 const peso = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
 const pesos = (n: number) => `${peso.format(n)} pesos`;
@@ -125,11 +135,13 @@ function HouseList({
   houses,
   images,
   interests,
+  showings,
   share, // the percent of the commission the viewer keeps on these houses
 }: {
   houses: HouseRow[];
   images: Images;
   interests: Interests;
+  showings: Showings;
   share: number | null;
 }) {
   if (houses.length === 0) return <p>No houses yet.</p>;
@@ -140,6 +152,7 @@ function HouseList({
         const c = calc(h, share);
         const imgs = images.get(h.id) ?? [];
         const buyers = interests.get(h.id) ?? [];
+        const houseShowings = showings.get(h.id) ?? [];
         return (
           <li key={h.id}>
             <div className="text-2xl text-neutral-500">{h.address}</div>
@@ -191,6 +204,23 @@ function HouseList({
                 <ul>
                   {buyers.map((b) => (
                     <BuyerInterest key={b.buyerId} buyer={b} />
+                  ))}
+                </ul>
+              </Collapsible>
+            )}
+
+            {houseShowings.length > 0 && (
+              <Collapsible title={`Showings (${houseShowings.length})`}>
+                <ul>
+                  {houseShowings.map((s) => (
+                    <li key={s.id}>
+                      <div>
+                        {when.format(s.scheduledAt)} UTC · {s.buyerLabel}
+                      </div>
+                      {s.comment && (
+                        <div className="text-sm text-gray-500">{s.comment}</div>
+                      )}
+                    </li>
                   ))}
                 </ul>
               </Collapsible>
@@ -338,6 +368,34 @@ export default async function MyHousesPage() {
   }
   // ------------------------------------------------------------------------
 
+  // ---- Showings (buyers anonymised the same way) --------------------------
+  const showingRows = houseIds.length
+    ? await db
+        .select({
+          id: showings.id,
+          houseId: showings.houseId,
+          buyerId: showings.buyerId,
+          scheduledAt: showings.scheduledAt,
+          comment: showings.comment,
+        })
+        .from(showings)
+        .where(inArray(showings.houseId, houseIds))
+        .orderBy(asc(showings.scheduledAt), asc(showings.id))
+    : [];
+
+  const showingsByHouse: Showings = new Map();
+  for (const r of showingRows) {
+    const list = showingsByHouse.get(r.houseId) ?? [];
+    list.push({
+      id: r.id,
+      buyerLabel: anonLabel(r.buyerId),
+      scheduledAt: r.scheduledAt,
+      comment: r.comment,
+    });
+    showingsByHouse.set(r.houseId, list);
+  }
+  // ------------------------------------------------------------------------
+
   const byFinder = new Map<string, HouseRow[]>();
   for (const h of rows) {
     if (!h.finderId) continue;
@@ -352,6 +410,7 @@ export default async function MyHousesPage() {
         houses={byFinder.get(me.id) ?? []}
         images={images}
         interests={interests}
+        showings={showingsByHouse}
         share={me.commissionShare}
       />
 
@@ -365,6 +424,7 @@ export default async function MyHousesPage() {
             houses={byFinder.get(invitee.id) ?? []}
             images={images}
             interests={interests}
+            showings={showingsByHouse}
             share={me.recruitCommissionShare}
           />
         </section>
