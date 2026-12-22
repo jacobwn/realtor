@@ -24,6 +24,7 @@ Before: Create jac0 admin account
 # Show realor help
 # Admin jac0
     - Make new fb group
+        - https://www.facebook.com/groups/123456789012345/
     - Go to fb group
     - Click next
 # Logged out
